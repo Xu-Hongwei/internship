@@ -1,0 +1,24 @@
+# 本地配置和密钥
+.env
+.env.*
+!.env.example
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 虚拟环境
+.venv/
+venv/
+
+# pytest
+.pytest_cache/
+.coverage
+
+# 日志
+*.log
+logs/
+
+# IDE
+.vscode/
+.idea/
