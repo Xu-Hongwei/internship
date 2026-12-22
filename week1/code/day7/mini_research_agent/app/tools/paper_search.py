@@ -14,6 +14,8 @@ import httpx
 
 from app.models.response import SearchResponse
 
+from app.tools.rate_limiter import ArxivRateLimiter
+
 
 ARXIV_API_URL = "https://export.arxiv.org/api/query"
 
@@ -121,36 +123,72 @@ def build_search_params(
     }
 
 
+async def search_papers(
+        request: SearchRequest,
+        client: httpx.AsyncClient,
+        limiter: ArxivRateLimiter
+) -> SearchResponse:
 
-def search_papers(request: SearchRequest) -> SearchResponse:
-
-    # 1. 记录任务计时起点
+    # 开始计时
     start_time = perf_counter()
 
-    # 2. 构造 HTTP 请求参数
+    # 构造检索参数
     params = build_search_params(request)
 
-    # 3. 发送网络请求
-    response = httpx.get(
+    # 通过限流器发送异步请求
+    response = await limiter.get(
+        client,
         ARXIV_API_URL,
-        params=params,
-        timeout=30.0,
-        follow_redirects=True
+        params
     )
 
     # 4. 检查 HTTP 状态码
     response.raise_for_status()
 
-    # 5. 解析 XML，获得论文对象列表
+    # 5. 解析 XML 数据
     papers = parse_arxiv_response(response.content)
 
-    # 6. 计算检索总耗时
+    # 6. 计算总耗时
     elapsed = perf_counter() - start_time
 
-    # 7. 封装检索结果
+    # 7. 返回结构化响应
     return SearchResponse(
         request=request,
         papers=papers,
         elapsed_seconds=elapsed,
         source="arxiv"
     )
+
+
+# def search_papers(request: SearchRequest) -> SearchResponse:
+
+#     # 1. 记录任务计时起点
+#     start_time = perf_counter()
+
+#     # 2. 构造 HTTP 请求参数
+#     params = build_search_params(request)
+
+#     # 3. 发送网络请求
+#     response = httpx.get(
+#         ARXIV_API_URL,
+#         params=params,
+#         timeout=30.0,
+#         follow_redirects=True
+#     )
+
+#     # 4. 检查 HTTP 状态码
+#     response.raise_for_status()
+
+#     # 5. 解析 XML，获得论文对象列表
+#     papers = parse_arxiv_response(response.content)
+
+#     # 6. 计算检索总耗时
+#     elapsed = perf_counter() - start_time
+
+#     # 7. 封装检索结果
+#     return SearchResponse(
+#         request=request,
+#         papers=papers,
+#         elapsed_seconds=elapsed,
+#         source="arxiv"
+#     )
